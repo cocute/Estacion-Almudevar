@@ -96,15 +96,16 @@ function compass(deg,spd,gust){
 }
 const uvCol=v=>v==null?'var(--line)':v<3?'#3aa655':v<6?'#e0b400':v<8?'#e8761a':v<11?'#d1442e':'#8a4fc9';
 const uvTxt=v=>v==null?'':v<3?'Bajo':v<6?'Moderado':v<8?'Alto':v<11?'Muy alto':'Extremo';
+function liveErr(t){const a=$('#ahora');if(a.dataset.ok)return;a.hidden=false;a.innerHTML='<div class="sb">Modo directo no disponible: '+t+'</div>'}
 async function live(){
-  if(!LIVE_URL)return;
+  if(!LIVE_URL)return liveErr('falta la dirección del Worker en LIVE_URL.');
   try{
     const j=await (await fetch(LIVE_URL,{cache:'no-store'})).json(),o=j.observations&&j.observations[0];
-    if(!o)return;const m=o.metric||{},t=m.temp;
+    if(!o)return liveErr('el Worker no devolvió datos (revisa WU_API_KEY y STATION_ID en Cloudflare).');const m=o.metric||{},t=m.temp;
     const sens=t==null?null:t>=27?(m.heatIndex??t):t<=10?(m.windChill??t):t;
     const edad=o.epoch?Math.max(0,Math.round((Date.now()/1000-o.epoch)/60)):null;
     const col=edad==null||edad<=15?'#3aa655':edad<=60?'#e0b400':'#d1442e';
-    $('#ahora').hidden=false;
+    $('#ahora').hidden=false;$('#ahora').dataset.ok=1;
     $('#ahora').innerHTML=`<div class="lh"><div><div class="bt">${F(t)}<small>°C</small></div><div class="sb">Sensación ${F(sens)} °C · Punto de rocío ${F(m.dewpt)} °C</div></div><div class="st"><i class="dot" style="background:${col}"></i>Ahora · ${(o.obsTimeLocal||'').slice(11,16)}${edad==null?'':' · hace '+edad+' min'}</div></div><div class="lg">`+
      gauge(o.humidity,0,100,'%','Humedad','h','var(--acc)')+
      gauge(m.pressure,980,1040,'hPa','Presión','p','var(--cold)')+
@@ -112,7 +113,7 @@ async function live(){
      gauge(m.precipTotal,0,50,'mm','Lluvia hoy','r','var(--rain)',1,F(m.precipRate,' mm/h'))+
      gauge(o.solarRadiation,0,1200,'W/m²','Radiación','s','var(--sun)')+
      gauge(o.uv,0,12,'','UV','u',uvCol(o.uv),0,uvTxt(o.uv))+'</div>';
-  }catch(e){}
+  }catch(e){liveErr('no se pudo conectar con el Worker ('+(e&&e.message||e)+'). Si usas un bloqueador de anuncios, desactívalo para esta web.')}
 }
 live();setInterval(live,60000);
 function group(arr,len){
