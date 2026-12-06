@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estación meteorológica IALMUDVA4</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#e8edf0;--card:#f7f9fa;--ink:#13232c;--mut:#5b6b74;--line:#cbd5da;--acc:#1f6fa8;--hot:#d1442e;--cold:#2b7bd1;--rain:#16899a;--sun:#d99a00}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a20;--card:#17262e;--ink:#e6eef1;--mut:#92a5ae;--line:#2a3d47;--acc:#5fb0e8;--hot:#ef7b66;--cold:#6fa8ee;--rain:#45c0d2;--sun:#f0bb30}}
+*{box-sizing:border-box}
+body{margin:0 auto;background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;padding:16px;max-width:1100px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 8px}
+header{margin-bottom:14px}.sub{color:var(--mut);font-size:13px}
+button{font:inherit;padding:7px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+nav{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+.k b{display:block;font-size:22px;font-weight:600}.k span{color:var(--mut);font-size:12px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;height:290px}
+.c canvas{max-height:240px}
+#msg{margin:10px 0;color:var(--mut)}#msg.err{color:var(--hot)}
+.tw{overflow-x:auto;margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+</style>
+</head>
+<body>
+<header><h1>Estación IALMUDVA4</h1><div class="sub" id="loc">Almudévar (Huesca)</div></header>
+<nav id="tabs"><button data-t="semana">Semana</button><button data-t="mes" class="on">Mes</button><button data-t="anio">Año</button><button data-t="todo">Todo</button></nav>
+<div id="msg">Cargando…</div>
+<div class="grid" id="cards"></div>
+<div class="charts" id="charts"></div>
+<div class="tw" id="table"></div>
+<script>
+const $=s=>document.querySelector(s);
+const ok=a=>a.filter(v=>v!=null&&!isNaN(v));
+const mx=a=>{a=ok(a);return a.length?Math.max(...a):null};
+const mn=a=>{a=ok(a);return a.length?Math.min(...a):null};
+const av=a=>{a=ok(a);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+const sm=a=>ok(a).reduce((x,y)=>x+y,0);
+const F=(v,u='',d=1)=>v==null||isNaN(v)?'–':(+v).toFixed(d)+u;
+let ALL=[],TAB='mes';
+function group(arr,len){
+  const g={};arr.forEach(x=>(g[x.d.slice(0,len)]??=[]).push(x));
+  return Object.keys(g).sort().map(k=>{const a=g[k],c=f=>a.map(x=>x[f]);
+    return{d:k,tmax:mx(c('tmax')),tmin:mn(c('tmin')),tavg:av(c('tavg')),hmax:mx(c('hmax')),hmin:mn(c('hmin')),havg:av(c('havg')),wavg:av(c('wavg')),wmax:mx(c('wmax')),gust:mx(c('gust')),pmax:mx(c('pmax')),pmin:mn(c('pmin')),rain:sm(c('rain')),sol:mx(c('sol')),uv:mx(c('uv')),dew:av(c('dew'))}});
+}
+const charts={};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function mk(id,title,type,labels,sets,o={}){
+  let box=document.getElementById('c_'+id);
+  if(!box){box=document.createElement('div');box.className='c';box.id='c_'+id;box.innerHTML=`<h2>${title}</h2><canvas></canvas>`;$('#charts').appendChild(box)}
+  charts[id]&&charts[id].destroy();
+  Chart.defaults.color=css('--mut');
+  charts[id]=new Chart(box.querySelector('canvas'),{type,data:{labels,datasets:sets.map(s=>({tension:.25,pointRadius:labels.length>60?0:2,borderWidth:2,...s}))},
+   options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},animation:false,
+    plugins:{legend:{display:sets.length>1,labels:{boxWidth:10}}},
+    scales:{x:{grid:{color:css('--line')},ticks:{maxTicksLimit:10}},y:{grid:{color:css('--line')},title:{display:!!o.u,text:o.u},beginAtZero:!!o.zero}}}});
+}
+const line=(label,data,color)=>({label,data,borderColor:css(color),backgroundColor:css(color)});
+function show(days,len){
+  Object.values(charts).forEach(c=>c.destroy());for(const k in charts)delete charts[k];$('#charts').innerHTML='';
+  if(!days.length){$('#cards').innerHTML='';$('#table').innerHTML='';msg('Todavía no hay datos. Lanza la acción de GitHub para descargar el histórico.');return}
+  const a=len===10?days:group(days,len),L=a.map(x=>len===10?x.d.slice(5):x.d);
+  const c=f=>a.map(x=>x[f]);
+  $('#cards').innerHTML=[['Máxima',F(mx(c('tmax')),' °C')],['Mínima',F(mn(c('tmin')),' °C')],['Media',F(av(c('tavg')),' °C')],
+   ['Lluvia total',F(sm(c('rain')),' mm')],['Viento medio',F(av(c('wavg')),' km/h')],['Racha máxima',F(mx(c('gust')),' km/h')],
+   ['Humedad media',F(av(c('havg')),' %',0)],['Presión mín–máx',F(mn(c('pmin')),'',0)+' – '+F(mx(c('pmax')),' hPa',0)],
+   ['Radiación máx.',F(mx(c('sol')),' W/m²',0)],['UV máximo',F(mx(c('uv')),'',0)],
+   [len===10?'Días con lluvia':'Periodos',len===10?ok(c('rain')).filter(v=>v>0).length:a.length]].map(([l,v])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
+  mk('t','Temperatura','line',L,[line('Máx.',c('tmax'),'--hot'),line('Media',c('tavg'),'--sun'),line('Mín.',c('tmin'),'--cold')],{u:'°C'});
+  mk('r',len===7?'Lluvia mensual':'Lluvia','bar',L,[{label:'mm',data:c('rain'),backgroundColor:css('--rain')}],{u:'mm',zero:true});
+  mk('h','Humedad','line',L,[line('Máx.',c('hmax'),'--cold'),line('Media',c('havg'),'--acc'),line('Mín.',c('hmin'),'--sun')],{u:'%'});
+  mk('w','Viento','line',L,[line('Media',c('wavg'),'--acc'),line('Racha máx.',c('gust'),'--hot')],{u:'km/h',zero:true});
+  mk('p','Presión','line',L,[line('Máx.',c('pmax'),'--hot'),line('Mín.',c('pmin'),'--cold')],{u:'hPa'});
+  mk('s','Radiación solar máxima','bar',L,[{label:'W/m²',data:c('sol'),backgroundColor:css('--sun')}],{u:'W/m²',zero:true});
+  $('#table').innerHTML='<table><thead><tr>'+[len===7?'Mes':'Fecha','Máx °C','Mín °C','Media °C','Lluvia mm','Viento km/h','Racha km/h','Hum. %','Presión hPa','UV'].map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+
+   a.slice().reverse().map(x=>[x.d,F(x.tmax),F(x.tmin),F(x.tavg),F(x.rain),F(x.wavg),F(x.gust),F(x.havg,'',0),F(x.pmax,'',0),F(x.uv,'',0)]).map(r=>'<tr>'+r.map(v=>`<td>${v}</td>`).join('')+'</tr>').join('')+'</tbody></table>';
+  msg(`${days.length} días de datos (${days[0].d} a ${days[days.length-1].d})`);
+}
+function msg(t,e){const m=$('#msg');m.textContent=t;m.className=e?'err':''}
+function render(){
+  const n={semana:7,mes:30,anio:365}[TAB];
+  show(n?ALL.slice(-n):ALL,TAB==='anio'||TAB==='todo'?7:10);
+}
+$('#tabs').onclick=e=>{const t=e.target.dataset.t;if(!t)return;TAB=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b===e.target));render()};
+fetch('datos.json?'+Date.now()).then(r=>{if(!r.ok)throw new Error('No se encuentra datos.json');return r.json()}).then(j=>{
+  ALL=Object.keys(j.dias||{}).sort().map(k=>j.dias[k]);
+  const u=j.ultima;
+  $('#loc').textContent='Almudévar (Huesca)'+(u?` · última lectura ${u.hora}: ${F(u.temp,' °C')}, ${F(u.hum,' %',0)}, viento ${F(u.viento,' km/h')}, presión ${F(u.pres,' hPa',0)}`:'')+(j.actualizado?` · actualizado ${j.actualizado.replace('T',' ')}`:'');
+  render();
+}).catch(e=>msg(e.message+'. Abre la página desde GitHub Pages, no como archivo local.',true));
+</script>
+</body>
+</html>
