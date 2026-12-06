@@ -89,9 +89,10 @@ function gauge(v,min,max,u,lab,k,col,d=0,s2=''){
   return `<div class="tl"><svg viewBox="0 0 100 62"><path class="gb" d="M10 52A40 40 0 0 1 90 52"/><path class="gv" d="M10 52A40 40 0 0 1 90 52" style="stroke:${col}" stroke-dasharray="${(f*L).toFixed(1)} ${L}"/></svg><div class="gn">${F(v,'',d)}<small>${u}</small></div><div class="gl">${ico(k)}${lab}</div><div class="s2">${s2||'&nbsp;'}</div></div>`;
 }
 function compass(deg,spd,gust){
-  const dg=deg==null?0:+deg,dir=CARD[Math.round(dg/22.5)%16];
+  const dg=deg==null?0:+deg,dir=CARD[Math.round(dg/22.5)%16],calma=spd==null||+spd<5,
+   vt=calma?null:dg>=281.25&&dg<348.75?['Cierzo','var(--cold)']:dg>=101.25&&dg<168.75?['Bochorno','var(--hot)']:null;
   const tx=(x,y,t)=>`<text x="${x}" y="${y}" font-size="9" text-anchor="middle" dominant-baseline="middle" fill="var(--mut)">${t}</text>`;
-  return `<div class="tl cp"><svg viewBox="0 0 100 100"><circle class="gb" cx="50" cy="50" r="40" style="stroke-width:3"/>${tx(50,9,'N')}${tx(92,50,'E')}${tx(50,92,'S')}${tx(8,50,'O')}<g transform="rotate(${dg} 50 50)"><path d="M50 16L57 50H43z" fill="var(--hot)"/><path d="M50 84L57 50H43z" fill="var(--line)"/></g><circle cx="50" cy="50" r="4" fill="var(--ink)"/></svg><div class="gn">${F(spd,'',0)}<small>km/h</small></div><div class="gl">${ico('w')}Viento</div><div class="s2">del ${dir} · racha ${F(gust,'',0)}</div></div>`;
+  return `<div class="tl cp"><svg viewBox="0 0 100 100"><circle class="gb" cx="50" cy="50" r="40" style="stroke-width:3"/>${tx(50,9,'N')}${tx(92,50,'E')}${tx(50,92,'S')}${tx(8,50,'O')}<g transform="rotate(${dg} 50 50)"><path d="M50 16L57 50H43z" fill="${vt?vt[1]:'var(--hot)'}"/><path d="M50 84L57 50H43z" fill="var(--line)"/></g><circle cx="50" cy="50" r="4" fill="var(--ink)"/></svg><div class="gn">${F(spd,'',0)}<small>km/h</small></div><div class="gl">${ico('w')}<b${vt?` style="color:${vt[1]}"`:''}>${vt?vt[0]:'Viento'}</b></div><div class="s2">${calma?'calma':'del '+dir} · racha ${F(gust,'',0)}</div></div>`;
 }
 const uvCol=v=>v==null?'var(--line)':v<3?'#3aa655':v<6?'#e0b400':v<8?'#e8761a':v<11?'#d1442e':'#8a4fc9';
 const uvTxt=v=>v==null?'':v<3?'Bajo':v<6?'Moderado':v<8?'Alto':v<11?'Muy alto':'Extremo';
