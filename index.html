@@ -31,6 +31,7 @@ th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line)}th:f
 </head>
 <body>
 <header><h1>Estación IALMUDVA4</h1><div class="sub" id="loc">Almudévar (Huesca)</div></header>
+<div class="grid" id="ahora"></div>
 <nav id="tabs"><button data-t="semana">Semana</button><button data-t="mes" class="on">Mes</button><button data-t="anio">Año</button><button data-t="todo">Todo</button></nav>
 <div id="msg">Cargando…</div>
 <div class="grid" id="cards"></div>
@@ -44,7 +45,19 @@ const mn=a=>{a=ok(a);return a.length?Math.min(...a):null};
 const av=a=>{a=ok(a);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
 const sm=a=>ok(a).reduce((x,y)=>x+y,0);
 const F=(v,u='',d=1)=>v==null||isNaN(v)?'–':(+v).toFixed(d)+u;
+const LIVE_URL=''; // ← pega aquí la dirección de tu Worker de Cloudflare, entre las comillas
 let ALL=[],TAB='mes';
+async function live(){
+  if(!LIVE_URL)return;
+  try{
+    const j=await (await fetch(LIVE_URL,{cache:'no-store'})).json(),o=j.observations&&j.observations[0];
+    if(!o)return;const m=o.metric||{};
+    $('#ahora').innerHTML=[['Última lectura',(o.obsTimeLocal||'').slice(11,16)],['Temperatura',F(m.temp,' °C')],['Sensación',F(m.windChill??m.heatIndex??m.temp,' °C')],['Humedad',F(o.humidity,' %',0)],
+     ['Viento',F(m.windSpeed,' km/h')],['Racha',F(m.windGust,' km/h')],['Presión',F(m.pressure,' hPa',0)],['Lluvia hoy',F(m.precipTotal,' mm')],
+     ['Intensidad lluvia',F(m.precipRate,' mm/h')],['Radiación',F(o.solarRadiation,' W/m²',0)],['UV',F(o.uv,'',0)]].map(([l,v])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
+  }catch(e){}
+}
+live();setInterval(live,60000);
 function group(arr,len){
   const g={};arr.forEach(x=>(g[x.d.slice(0,len)]??=[]).push(x));
   return Object.keys(g).sort().map(k=>{const a=g[k],c=f=>a.map(x=>x[f]);
