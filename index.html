@@ -43,6 +43,16 @@ th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line)}th:f
 .gn small{font-size:12px;color:var(--mut);margin-left:2px}
 .gl{display:flex;justify-content:center;align-items:center;gap:5px;color:var(--mut);font-size:13px;margin-top:2px}
 .ic{width:16px;height:16px;flex:none}
+.s2{font-size:11px;color:var(--mut);min-height:14px}
+@media(max-width:600px){
+ body{padding:8px}h1{font-size:18px}.sub{font-size:11px}header{margin-bottom:8px}
+ .live{padding:10px;margin-bottom:10px}.lh{margin-bottom:8px}
+ .bt{font-size:42px}.bt small{font-size:16px}.sb{font-size:12px;margin-top:2px}.st{font-size:11px}
+ .lg{grid-template-columns:repeat(3,1fr);gap:6px}
+ .tl{padding:6px 2px}.tl svg{height:62px}
+ .gn{top:32px;font-size:17px}.cp .gn{margin-top:-4px}.gn small{font-size:10px}
+ .gl{font-size:11px}.ic{width:13px;height:13px}.s2{font-size:10px;min-height:12px}
+}
 </style>
 </head>
 <body>
@@ -74,16 +84,17 @@ const IC={
 };
 const ico=k=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 const CARD=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
-function gauge(v,min,max,u,lab,k,col,d=0){
+function gauge(v,min,max,u,lab,k,col,d=0,s2=''){
   const f=v==null?0:Math.max(0,Math.min(1,(v-min)/(max-min))),L=125.66;
-  return `<div class="tl"><svg viewBox="0 0 100 62"><path class="gb" d="M10 52A40 40 0 0 1 90 52"/><path class="gv" d="M10 52A40 40 0 0 1 90 52" style="stroke:${col}" stroke-dasharray="${(f*L).toFixed(1)} ${L}"/></svg><div class="gn">${F(v,'',d)}<small>${u}</small></div><div class="gl">${ico(k)}${lab}</div></div>`;
+  return `<div class="tl"><svg viewBox="0 0 100 62"><path class="gb" d="M10 52A40 40 0 0 1 90 52"/><path class="gv" d="M10 52A40 40 0 0 1 90 52" style="stroke:${col}" stroke-dasharray="${(f*L).toFixed(1)} ${L}"/></svg><div class="gn">${F(v,'',d)}<small>${u}</small></div><div class="gl">${ico(k)}${lab}</div><div class="s2">${s2||'&nbsp;'}</div></div>`;
 }
 function compass(deg,spd,gust){
   const dg=deg==null?0:+deg,dir=CARD[Math.round(dg/22.5)%16];
   const tx=(x,y,t)=>`<text x="${x}" y="${y}" font-size="9" text-anchor="middle" dominant-baseline="middle" fill="var(--mut)">${t}</text>`;
-  return `<div class="tl cp"><svg viewBox="0 0 100 100"><circle class="gb" cx="50" cy="50" r="40" style="stroke-width:3"/>${tx(50,9,'N')}${tx(92,50,'E')}${tx(50,92,'S')}${tx(8,50,'O')}<g transform="rotate(${dg} 50 50)"><path d="M50 16L57 50H43z" fill="var(--hot)"/><path d="M50 84L57 50H43z" fill="var(--line)"/></g><circle cx="50" cy="50" r="4" fill="var(--ink)"/></svg><div class="gn">${F(spd,'',0)}<small>km/h</small></div><div class="gl">${ico('w')}del ${dir} · racha ${F(gust,'',0)}</div></div>`;
+  return `<div class="tl cp"><svg viewBox="0 0 100 100"><circle class="gb" cx="50" cy="50" r="40" style="stroke-width:3"/>${tx(50,9,'N')}${tx(92,50,'E')}${tx(50,92,'S')}${tx(8,50,'O')}<g transform="rotate(${dg} 50 50)"><path d="M50 16L57 50H43z" fill="var(--hot)"/><path d="M50 84L57 50H43z" fill="var(--line)"/></g><circle cx="50" cy="50" r="4" fill="var(--ink)"/></svg><div class="gn">${F(spd,'',0)}<small>km/h</small></div><div class="gl">${ico('w')}Viento</div><div class="s2">del ${dir} · racha ${F(gust,'',0)}</div></div>`;
 }
 const uvCol=v=>v==null?'var(--line)':v<3?'#3aa655':v<6?'#e0b400':v<8?'#e8761a':v<11?'#d1442e':'#8a4fc9';
+const uvTxt=v=>v==null?'':v<3?'Bajo':v<6?'Moderado':v<8?'Alto':v<11?'Muy alto':'Extremo';
 async function live(){
   if(!LIVE_URL)return;
   try{
@@ -97,9 +108,9 @@ async function live(){
      gauge(o.humidity,0,100,'%','Humedad','h','var(--acc)')+
      gauge(m.pressure,980,1040,'hPa','Presión','p','var(--cold)')+
      compass(o.winddir,m.windSpeed,m.windGust)+
-     gauge(m.precipTotal,0,50,'mm','Lluvia hoy · '+F(m.precipRate,' mm/h'),'r','var(--rain)',1)+
+     gauge(m.precipTotal,0,50,'mm','Lluvia hoy','r','var(--rain)',1,F(m.precipRate,' mm/h'))+
      gauge(o.solarRadiation,0,1200,'W/m²','Radiación','s','var(--sun)')+
-     gauge(o.uv,0,12,'','Índice UV','u',uvCol(o.uv))+'</div>';
+     gauge(o.uv,0,12,'','UV','u',uvCol(o.uv),0,uvTxt(o.uv))+'</div>';
   }catch(e){}
 }
 live();setInterval(live,60000);
