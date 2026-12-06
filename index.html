@@ -45,7 +45,7 @@ const mn=a=>{a=ok(a);return a.length?Math.min(...a):null};
 const av=a=>{a=ok(a);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
 const sm=a=>ok(a).reduce((x,y)=>x+y,0);
 const F=(v,u='',d=1)=>v==null||isNaN(v)?'–':(+v).toFixed(d)+u;
-const LIVE_URL=''; // ← pega aquí la dirección de tu Worker de Cloudflare, entre las comillas
+const LIVE_URL='https://estacion.cocute.workers.dev'; // ← pega aquí la dirección de tu Worker de Cloudflare, entre las comillas
 let ALL=[],TAB='mes';
 async function live(){
   if(!LIVE_URL)return;
