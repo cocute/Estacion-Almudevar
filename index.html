@@ -35,23 +35,23 @@ th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line)}th:f
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
 .lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
 .tl{position:relative;text-align:center;padding:10px 6px;border:1px solid var(--line);border-radius:10px}
-.tl svg{width:100%;max-width:150px}
+.tl>svg{width:100%;max-width:150px}
 .gb{fill:none;stroke:var(--line);stroke-width:9;stroke-linecap:round}
 .gv{fill:none;stroke-width:9;stroke-linecap:round}
 .gn{position:absolute;left:0;right:0;top:36%;font-size:24px;font-weight:600}
 .cp .gn{position:static;margin-top:-2px}
 .gn small{font-size:12px;color:var(--mut);margin-left:2px}
 .gl{display:flex;justify-content:center;align-items:center;gap:5px;color:var(--mut);font-size:13px;margin-top:2px}
-.ic{width:16px;height:16px;flex:none}
+.gl .ic{width:16px;height:16px;flex:none}
 .s2{font-size:11px;color:var(--mut);min-height:14px}
 @media(max-width:600px){
  body{padding:8px}h1{font-size:18px}.sub{font-size:11px}header{margin-bottom:8px}
  .live{padding:10px;margin-bottom:10px}.lh{margin-bottom:8px}
  .bt{font-size:42px}.bt small{font-size:16px}.sb{font-size:12px;margin-top:2px}.st{font-size:11px}
  .lg{grid-template-columns:repeat(3,1fr);gap:6px}
- .tl{padding:6px 2px}.tl svg{height:62px}
+ .tl{padding:6px 2px}.tl>svg{height:62px}
  .gn{top:32px;font-size:17px}.cp .gn{margin-top:-4px}.gn small{font-size:10px}
- .gl{font-size:11px}.ic{width:13px;height:13px}.s2{font-size:10px;min-height:12px}
+ .gl{font-size:11px}.gl .ic{width:13px;height:13px}.s2{font-size:10px;min-height:12px}
 }
 </style>
 </head>
@@ -71,7 +71,7 @@ const mn=a=>{a=ok(a);return a.length?Math.min(...a):null};
 const av=a=>{a=ok(a);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
 const sm=a=>ok(a).reduce((x,y)=>x+y,0);
 const F=(v,u='',d=1)=>v==null||isNaN(v)?'–':(+v).toFixed(d)+u;
-const LIVE_URL='https://estacion.cocute.workers.dev'; // ← pega aquí la dirección de tu Worker de Cloudflare, entre las comillas
+const LIVE_URL='https://estacion.cocute.workers.dev';
 let ALL=[],TAB='mes';
 const IC={
  t:'<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>',
