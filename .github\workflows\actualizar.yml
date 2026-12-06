@@ -1,0 +1,61 @@
+name: Actualizar datos y publicar
+
+on:
+  schedule:
+    - cron: "30 5 * * *"   # cada día sobre las 6:30-7:30 hora de España
+  workflow_dispatch:
+    inputs:
+      dias:
+        description: "Días hacia atrás a descargar (365 la primera vez)"
+        default: "7"
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Descargar datos
+        env:
+          WU_API_KEY: ${{ secrets.WU_API_KEY }}
+          STATION_ID: ${{ vars.STATION_ID }}
+          DIAS: ${{ inputs.dias }}
+        run: python scripts/actualizar.py
+      - name: Guardar cambios
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add datos.json
+          git diff --staged --quiet || git commit -m "Datos $(date -u +%F)"
+          git push
+
+  publicar:
+    needs: actualizar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: mkdir _site && cp index.html datos.json _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: despliegue
+        uses: actions/deploy-pages@v4
