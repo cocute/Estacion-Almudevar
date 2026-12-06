@@ -27,11 +27,27 @@ nav{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
 .tw{overflow-x:auto;margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:6px}
 table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
 th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+.live{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+.lh{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.bt{font-size:58px;font-weight:600;line-height:1}.bt small{font-size:22px;color:var(--mut);margin-left:4px}
+.sb{color:var(--mut);font-size:14px;margin-top:4px}
+.st{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.tl{position:relative;text-align:center;padding:10px 6px;border:1px solid var(--line);border-radius:10px}
+.tl svg{width:100%;max-width:150px}
+.gb{fill:none;stroke:var(--line);stroke-width:9;stroke-linecap:round}
+.gv{fill:none;stroke-width:9;stroke-linecap:round}
+.gn{position:absolute;left:0;right:0;top:36%;font-size:24px;font-weight:600}
+.cp .gn{position:static;margin-top:-2px}
+.gn small{font-size:12px;color:var(--mut);margin-left:2px}
+.gl{display:flex;justify-content:center;align-items:center;gap:5px;color:var(--mut);font-size:13px;margin-top:2px}
+.ic{width:16px;height:16px;flex:none}
 </style>
 </head>
 <body>
 <header><h1>Estación IALMUDVA4</h1><div class="sub" id="loc">Almudévar (Huesca)</div></header>
-<div class="grid" id="ahora"></div>
+<section class="live" id="ahora" hidden></section>
 <nav id="tabs"><button data-t="semana">Semana</button><button data-t="mes" class="on">Mes</button><button data-t="anio">Año</button><button data-t="todo">Todo</button></nav>
 <div id="msg">Cargando…</div>
 <div class="grid" id="cards"></div>
@@ -47,14 +63,43 @@ const sm=a=>ok(a).reduce((x,y)=>x+y,0);
 const F=(v,u='',d=1)=>v==null||isNaN(v)?'–':(+v).toFixed(d)+u;
 const LIVE_URL='https://estacion.cocute.workers.dev'; // ← pega aquí la dirección de tu Worker de Cloudflare, entre las comillas
 let ALL=[],TAB='mes';
+const IC={
+ t:'<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>',
+ h:'<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>',
+ p:'<circle cx="12" cy="13" r="8"/><path d="M12 13l3-4"/>',
+ w:'<path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>',
+ s:'<circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>',
+ u:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+ r:'<path d="M16 13v8M8 13v8M12 15v8M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/>'
+};
+const ico=k=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+const CARD=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+function gauge(v,min,max,u,lab,k,col,d=0){
+  const f=v==null?0:Math.max(0,Math.min(1,(v-min)/(max-min))),L=125.66;
+  return `<div class="tl"><svg viewBox="0 0 100 62"><path class="gb" d="M10 52A40 40 0 0 1 90 52"/><path class="gv" d="M10 52A40 40 0 0 1 90 52" style="stroke:${col}" stroke-dasharray="${(f*L).toFixed(1)} ${L}"/></svg><div class="gn">${F(v,'',d)}<small>${u}</small></div><div class="gl">${ico(k)}${lab}</div></div>`;
+}
+function compass(deg,spd,gust){
+  const dg=deg==null?0:+deg,dir=CARD[Math.round(dg/22.5)%16];
+  const tx=(x,y,t)=>`<text x="${x}" y="${y}" font-size="9" text-anchor="middle" dominant-baseline="middle" fill="var(--mut)">${t}</text>`;
+  return `<div class="tl cp"><svg viewBox="0 0 100 100"><circle class="gb" cx="50" cy="50" r="40" style="stroke-width:3"/>${tx(50,9,'N')}${tx(92,50,'E')}${tx(50,92,'S')}${tx(8,50,'O')}<g transform="rotate(${dg} 50 50)"><path d="M50 16L57 50H43z" fill="var(--hot)"/><path d="M50 84L57 50H43z" fill="var(--line)"/></g><circle cx="50" cy="50" r="4" fill="var(--ink)"/></svg><div class="gn">${F(spd,'',0)}<small>km/h</small></div><div class="gl">${ico('w')}del ${dir} · racha ${F(gust,'',0)}</div></div>`;
+}
+const uvCol=v=>v==null?'var(--line)':v<3?'#3aa655':v<6?'#e0b400':v<8?'#e8761a':v<11?'#d1442e':'#8a4fc9';
 async function live(){
   if(!LIVE_URL)return;
   try{
     const j=await (await fetch(LIVE_URL,{cache:'no-store'})).json(),o=j.observations&&j.observations[0];
-    if(!o)return;const m=o.metric||{};
-    $('#ahora').innerHTML=[['Última lectura',(o.obsTimeLocal||'').slice(11,16)],['Temperatura',F(m.temp,' °C')],['Sensación',F(m.windChill??m.heatIndex??m.temp,' °C')],['Humedad',F(o.humidity,' %',0)],
-     ['Viento',F(m.windSpeed,' km/h')],['Racha',F(m.windGust,' km/h')],['Presión',F(m.pressure,' hPa',0)],['Lluvia hoy',F(m.precipTotal,' mm')],
-     ['Intensidad lluvia',F(m.precipRate,' mm/h')],['Radiación',F(o.solarRadiation,' W/m²',0)],['UV',F(o.uv,'',0)]].map(([l,v])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
+    if(!o)return;const m=o.metric||{},t=m.temp;
+    const sens=t==null?null:t>=27?(m.heatIndex??t):t<=10?(m.windChill??t):t;
+    const edad=o.epoch?Math.max(0,Math.round((Date.now()/1000-o.epoch)/60)):null;
+    const col=edad==null||edad<=15?'#3aa655':edad<=60?'#e0b400':'#d1442e';
+    $('#ahora').hidden=false;
+    $('#ahora').innerHTML=`<div class="lh"><div><div class="bt">${F(t)}<small>°C</small></div><div class="sb">Sensación ${F(sens)} °C · Punto de rocío ${F(m.dewpt)} °C</div></div><div class="st"><i class="dot" style="background:${col}"></i>Ahora · ${(o.obsTimeLocal||'').slice(11,16)}${edad==null?'':' · hace '+edad+' min'}</div></div><div class="lg">`+
+     gauge(o.humidity,0,100,'%','Humedad','h','var(--acc)')+
+     gauge(m.pressure,980,1040,'hPa','Presión','p','var(--cold)')+
+     compass(o.winddir,m.windSpeed,m.windGust)+
+     gauge(m.precipTotal,0,50,'mm','Lluvia hoy · '+F(m.precipRate,' mm/h'),'r','var(--rain)',1)+
+     gauge(o.solarRadiation,0,1200,'W/m²','Radiación','s','var(--sun)')+
+     gauge(o.uv,0,12,'','Índice UV','u',uvCol(o.uv))+'</div>';
   }catch(e){}
 }
 live();setInterval(live,60000);
