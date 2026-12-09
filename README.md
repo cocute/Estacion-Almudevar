@@ -10,3 +10,10 @@ Cada día un script (GitHub Actions) descarga los datos de ayer de Weather Under
 5. Tu página queda en `https://TUUSUARIO.github.io/NOMBRE-DEL-REPO/`.
 
 Después se actualiza sola cada día. Si cambias de estación, crea la variable `STATION_ID` en **Settings → Secrets and variables → Actions → Variables**.
+
+## Modo directo (Worker de Cloudflare)
+Los gauges y las gráficas de hoy usan el Worker `estacion.cocute.workers.dev`. Su código está en `worker/worker.js`:
+- `/` devuelve la lectura actual (gauges).
+- `/hoy` devuelve las lecturas de hoy cada 5 minutos (gráficas del día).
+
+Para actualizarlo: en Cloudflare abre el Worker, pulsa **Edit code**, pega el contenido de `worker/worker.js` y pulsa **Deploy**. Necesita el secreto `WU_API_KEY` y, si quieres, la variable `STATION_ID`.

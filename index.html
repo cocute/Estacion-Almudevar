@@ -23,6 +23,7 @@ nav{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
 .c{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;height:290px}
 .c canvas{max-height:240px}
+#hoy{margin-bottom:14px}#hoy h2.t{font-size:16px;margin:0 0 8px}#hoy .sb{margin:0}
 #msg{margin:10px 0;color:var(--mut)}#msg.err{color:var(--hot)}
 .tw{overflow-x:auto;margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:6px}
 table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
@@ -58,6 +59,7 @@ th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line)}th:f
 <body>
 <header><h1>Estación IALMUDVA4</h1><div class="sub" id="loc">Almudévar (Huesca)</div></header>
 <section class="live" id="ahora" hidden></section>
+<section id="hoy" hidden><h2 class="t">Hoy, cada 5 minutos</h2><div class="charts" id="hoyc"></div></section>
 <nav id="tabs"><button data-t="semana">Semana</button><button data-t="mes" class="on">Mes</button><button data-t="anio">Año</button><button data-t="todo">Todo</button></nav>
 <div id="msg">Cargando…</div>
 <div class="grid" id="cards"></div>
@@ -124,11 +126,12 @@ function group(arr,len){
 const charts={};
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 function mk(id,title,type,labels,sets,o={}){
+  const st=o.store||charts;
   let box=document.getElementById('c_'+id);
-  if(!box){box=document.createElement('div');box.className='c';box.id='c_'+id;box.innerHTML=`<h2>${title}</h2><canvas></canvas>`;$('#charts').appendChild(box)}
-  charts[id]&&charts[id].destroy();
+  if(!box){box=document.createElement('div');box.className='c';box.id='c_'+id;box.innerHTML=`<h2>${title}</h2><canvas></canvas>`;$(o.into||'#charts').appendChild(box)}
+  st[id]&&st[id].destroy();
   Chart.defaults.color=css('--mut');
-  charts[id]=new Chart(box.querySelector('canvas'),{type,data:{labels,datasets:sets.map(s=>({tension:.25,pointRadius:labels.length>60?0:2,borderWidth:2,...s}))},
+  st[id]=new Chart(box.querySelector('canvas'),{type,data:{labels,datasets:sets.map(s=>({tension:.25,pointRadius:labels.length>60?0:2,borderWidth:2,...s}))},
    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},animation:false,
     plugins:{legend:{display:sets.length>1,labels:{boxWidth:10}}},
     scales:{x:{grid:{color:css('--line')},ticks:{maxTicksLimit:10}},y:{grid:{color:css('--line')},title:{display:!!o.u,text:o.u},beginAtZero:!!o.zero}}}});
@@ -154,6 +157,24 @@ function show(days,len){
    a.slice().reverse().map(x=>[x.d,F(x.tmax),F(x.tmin),F(x.tavg),F(x.rain),F(x.wavg),F(x.gust),F(x.havg,'',0),F(x.pmax,'',0),F(x.uv,'',0)]).map(r=>'<tr>'+r.map(v=>`<td>${v}</td>`).join('')+'</tr>').join('')+'</tbody></table>';
   msg(`${days.length} días de datos (${days[0].d} a ${days[days.length-1].d})`);
 }
+const hcharts={};
+async function hoy(){
+  const sec=$('#hoy');
+  try{
+    const j=await (await fetch(LIVE_URL+'/hoy',{cache:'no-store'})).json(),obs=(j.observations||[]).filter(o=>o.metric&&'tempAvg' in o.metric);
+    if(!obs.length){if(!sec.dataset.ok){sec.hidden=false;$('#hoyc').innerHTML='<div class="sb">Gráficas de hoy no disponibles: el Worker todavía no tiene la ruta /hoy (ver worker/worker.js).</div>'}return}
+    if(!sec.dataset.ok){$('#hoyc').innerHTML='';sec.dataset.ok=1}
+    sec.hidden=false;
+    const L=obs.map(o=>(o.obsTimeLocal||'').slice(11,16)),m=f=>obs.map(o=>o.metric[f]),t=f=>obs.map(o=>o[f]),O={into:'#hoyc',store:hcharts};
+    mk('ht','Temperatura','line',L,[line('Temperatura',m('tempAvg'),'--hot'),line('Punto de rocío',m('dewptAvg'),'--cold')],{...O,u:'°C'});
+    mk('hh','Humedad','line',L,[line('Humedad',t('humidityAvg'),'--acc')],{...O,u:'%'});
+    mk('hw','Viento','line',L,[line('Media',m('windspeedAvg'),'--acc'),line('Racha',m('windgustHigh'),'--hot')],{...O,u:'km/h',zero:true});
+    mk('hp','Presión','line',L,[line('Presión',obs.map(o=>o.metric.pressureMax==null?null:(o.metric.pressureMax+o.metric.pressureMin)/2),'--cold')],{...O,u:'hPa'});
+    mk('hr','Lluvia acumulada','line',L,[{...line('mm',m('precipTotal'),'--rain'),fill:true,backgroundColor:css('--rain')+'40'}],{...O,u:'mm',zero:true});
+    mk('hs','Radiación solar','line',L,[{...line('W/m²',t('solarRadiationHigh'),'--sun'),fill:true,backgroundColor:css('--sun')+'40'}],{...O,u:'W/m²',zero:true});
+  }catch(e){if(!sec.dataset.ok){sec.hidden=false;$('#hoyc').innerHTML='<div class="sb">Gráficas de hoy no disponibles ('+(e&&e.message||e)+').</div>'}}
+}
+if(LIVE_URL){hoy();setInterval(hoy,300000)}
 function msg(t,e){const m=$('#msg');m.textContent=t;m.className=e?'err':''}
 function render(){
   const n={semana:7,mes:30,anio:365}[TAB];
