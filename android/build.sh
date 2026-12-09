@@ -5,7 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 VC=${1:-1}
 BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-PLAT=$(ls -d "$ANDROID_HOME"/platforms/android-* | sort -V | tail -1)
+# Última plataforma estable (sin betas ni previews)
+PLAT=$(ls -d "$ANDROID_HOME"/platforms/android-* | grep -E '/android-[0-9]+$' | sort -V | tail -1)
 JAR=$PLAT/android.jar
 TGT=${PLAT##*-}
 echo "build-tools: $BT · plataforma: $PLAT"
@@ -19,4 +20,5 @@ javac -nowarn -source 8 -target 8 -bootclasspath "$JAR" -d out/classes $(find sr
 "$BT/zipalign" -p -f 4 out/base.apk out/aligned.apk
 "$BT/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --min-sdk-version 24 --out out/estacion.apk out/aligned.apk
 "$BT/apksigner" verify out/estacion.apk
+"$BT/aapt2" dump badging out/estacion.apk | grep -E "^(package|sdkVersion|targetSdkVersion|application-label:)"
 ls -l out/estacion.apk
