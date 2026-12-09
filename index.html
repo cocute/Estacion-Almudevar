@@ -198,7 +198,10 @@ async function live(){
      gauge(m.precipTotal,0,50,'mm','Lluvia hoy','r','var(--rain)',1,F(m.precipRate,' mm/h')+(ALL.length?'<br>Mes: '+F(lluviaDesde(m.precipTotal,7),' mm')+'<br>Año: '+F(lluviaDesde(m.precipTotal,4),' mm'):''))+
      gauge(o.solarRadiation,0,1200,'W/m²','Radiación','s','var(--sun)')+
      gauge(o.uv,0,12,'','UV','u',uvCol(o.uv),0,uvTxt(o.uv))+'</div>'+
-     `<div class="sol"><span class="chip">${bi('sr','var(--sun)')}Amanecer hoy <b>${hm(S0.sale)}</b></span><span class="chip">${bi('ss','#e8761a')}Puesta de sol ayer <b>${hm(sol(dia(-1),la,lo).pone)}</b></span><span class="chip">${bi('dl','var(--acc)')}Horas de sol hoy <b>${durDia(S0.sale,S0.pone)}</b></span></div>`;
+     (()=>{
+       // Último amanecer y última puesta de sol que ya han ocurrido (de hoy si ya pasaron, si no de ayer)
+       const ahora=Date.now(),S1=sol(dia(-1),la,lo),am=ahora>=S0.sale?[S0.sale,'hoy']:[S1.sale,'ayer'],at=ahora>=S0.pone?[S0.pone,'hoy']:[S1.pone,'ayer'];
+       return `<div class="sol"><span class="chip">${bi('sr','var(--sun)')}Amanecer ${am[1]} <b>${hm(am[0])}</b></span><span class="chip">${bi('ss','#e8761a')}Atardecer ${at[1]} <b>${hm(at[0])}</b></span>`})()+`<span class="chip">${bi('dl','var(--acc)')}Horas de sol hoy <b>${durDia(S0.sale,S0.pone)}</b></span></div>`;
   }catch(e){liveErr('no se pudo conectar con el Worker ('+(e&&e.message||e)+'). Si usas un bloqueador de anuncios, desactívalo para esta web.')}
 }
 live();setInterval(live,60000);
