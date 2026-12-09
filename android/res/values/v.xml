@@ -1,0 +1,10 @@
+<resources>
+  <color name="azul">#1F6FA8</color>
+  <style name="T" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">#E8EDF0</item>
+    <item name="android:colorBackground">#E8EDF0</item>
+    <item name="android:statusBarColor">#E8EDF0</item>
+    <item name="android:navigationBarColor">#E8EDF0</item>
+    <item name="android:windowLightStatusBar">true</item>
+  </style>
+</resources>

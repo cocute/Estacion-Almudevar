@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="es.almudevar.estacion">
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <application android:label="Estación Almudévar" android:icon="@drawable/ic" android:theme="@style/T" android:allowBackup="false">
+    <activity android:name=".Main" android:exported="true"
+        android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

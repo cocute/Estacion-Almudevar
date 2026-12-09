@@ -1,0 +1,44 @@
+name: Compilar APK
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/apk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clave de firma
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/ks.jks"
+            echo "KS_PASS=$KS_PASS" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sin secreto ANDROID_KEYSTORE_B64: se firma con una clave temporal (para actualizar habrá que desinstalar antes)."
+            keytool -genkeypair -keystore "$RUNNER_TEMP/ks.jks" -storepass temporal -keypass temporal -alias app \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Estacion Almudevar" 2>/dev/null
+            echo "KS_PASS=temporal" >> "$GITHUB_ENV"
+          fi
+          echo "KS=$RUNNER_TEMP/ks.jks" >> "$GITHUB_ENV"
+      - name: Compilar
+        run: android/build.sh ${{ github.run_number }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: estacion-apk
+          path: android/out/estacion.apk
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "app-v1.${{ github.run_number }}" android/out/estacion.apk \
+            --title "App Android 1.${{ github.run_number }}" \
+            --notes "Descarga estacion.apk e instálala en el móvil (permite instalar apps de origen desconocido)." --latest
