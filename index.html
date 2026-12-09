@@ -111,6 +111,8 @@ function sol(d,lat,lon){
 }
 const hm=t=>t.toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'});
 const dia=(n=0)=>new Date(Date.now()+n*864e5).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'});
+// Lluvia del mes en curso: días guardados de este mes (antes de hoy) + lo que llevamos hoy
+const lluviaMes=hoyMm=>{const h=dia();return sm(ALL.filter(x=>x.d.slice(0,7)===h.slice(0,7)&&x.d<h).map(x=>x.rain))+(+hoyMm||0)};
 function liveErr(t){const a=$('#ahora');if(a.dataset.ok)return;a.hidden=false;a.innerHTML='<div class="sb">Modo directo no disponible: '+t+'</div>'}
 async function live(){
   if(!LIVE_URL)return liveErr('falta la dirección del Worker en LIVE_URL.');
@@ -125,7 +127,7 @@ async function live(){
      gauge(o.humidity,0,100,'%','Humedad','h','var(--acc)')+
      gauge(m.pressure,980,1040,'hPa','Presión','p','var(--cold)')+
      compass(o.winddir,m.windSpeed,m.windGust)+
-     gauge(m.precipTotal,0,50,'mm','Lluvia hoy','r','var(--rain)',1,F(m.precipRate,' mm/h'))+
+     gauge(m.precipTotal,0,50,'mm','Lluvia hoy','r','var(--rain)',1,F(m.precipRate,' mm/h')+(ALL.length?'<br>Mes: '+F(lluviaMes(m.precipTotal),' mm'):''))+
      gauge(o.solarRadiation,0,1200,'W/m²','Radiación','s','var(--sun)')+
      gauge(o.uv,0,12,'','UV','u',uvCol(o.uv),0,uvTxt(o.uv))+'</div>'+
      (()=>{const la=o.lat??42.04,lo=o.lon??-0.58;return `<div class="sol"><span>${ico('sr')}Amanecer hoy <b>${hm(sol(dia(),la,lo).sale)}</b></span><span>${ico('ss')}Puesta de sol ayer <b>${hm(sol(dia(-1),la,lo).pone)}</b></span></div>`})();
@@ -199,7 +201,7 @@ fetch('datos.json?'+Date.now()).then(r=>{if(!r.ok)throw new Error('No se encuent
   ALL=Object.keys(j.dias||{}).sort().map(k=>j.dias[k]);
   const u=j.ultima;
   $('#loc').textContent='Almudévar (Huesca)'+(u?` · última lectura ${u.hora}: ${F(u.temp,' °C')}, ${F(u.hum,' %',0)}, viento ${F(u.viento,' km/h')}, presión ${F(u.pres,' hPa',0)}`:'')+(j.actualizado?` · actualizado ${j.actualizado.replace('T',' ')}`:'');
-  render();
+  render();live();
 }).catch(e=>msg(e.message+'. Abre la página desde GitHub Pages, no como archivo local.',true));
 </script>
 </body>
