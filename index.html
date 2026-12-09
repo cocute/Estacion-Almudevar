@@ -112,22 +112,30 @@ function sol(d,lat,lon){
 const hm=t=>t.toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'});
 const dia=(n=0)=>new Date(Date.now()+n*864e5).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'});
 // Lluvia del mes en curso: días guardados de este mes (antes de hoy) + lo que llevamos hoy
-const lluviaMes=hoyMm=>{const h=dia();return sm(ALL.filter(x=>x.d.slice(0,7)===h.slice(0,7)&&x.d<h).map(x=>x.rain))+(+hoyMm||0)};
+// Lluvia acumulada desde el inicio del mes (n=7) o del año (n=4): días guardados antes de hoy + lo que llevamos hoy
+const lluviaDesde=(hoyMm,n)=>{const h=dia();return sm(ALL.filter(x=>x.d.slice(0,n)===h.slice(0,n)&&x.d<h).map(x=>x.rain))+(+hoyMm||0)};
+// Máxima y mínima de hoy (de las lecturas cada 5 min), combinadas con la lectura actual
+let EXT=null,TACT=null;
+function extTxt(){
+  if(!EXT)return '';let{mx:a,ha,mn:b,hb}=EXT;
+  if(TACT!=null&&TACT>a){a=TACT;ha='ahora'}if(TACT!=null&&TACT<b){b=TACT;hb='ahora'}
+  return `<span style="color:var(--hot)">Máx. <b>${F(a)} °C</b></span> <small>${ha}</small> · <span style="color:var(--cold)">Mín. <b>${F(b)} °C</b></span> <small>${hb}</small>`;
+}
 function liveErr(t){const a=$('#ahora');if(a.dataset.ok)return;a.hidden=false;a.innerHTML='<div class="sb">Modo directo no disponible: '+t+'</div>'}
 async function live(){
   if(!LIVE_URL)return liveErr('falta la dirección del Worker en LIVE_URL.');
   try{
     const j=await (await fetch(LIVE_URL,{cache:'no-store'})).json(),o=j.observations&&j.observations[0];
     if(!o)return liveErr('el Worker no devolvió datos (revisa WU_API_KEY y STATION_ID en Cloudflare).');const m=o.metric||{},t=m.temp;
-    const sens=t==null?null:t>=27?(m.heatIndex??t):t<=10?(m.windChill??t):t;
+    TACT=t;const sens=t==null?null:t>=27?(m.heatIndex??t):t<=10?(m.windChill??t):t;
     const edad=o.epoch?Math.max(0,Math.round((Date.now()/1000-o.epoch)/60)):null;
     const col=edad==null||edad<=15?'#3aa655':edad<=60?'#e0b400':'#d1442e';
     $('#ahora').hidden=false;$('#ahora').dataset.ok=1;
-    $('#ahora').innerHTML=`<div class="lh"><div><div class="bt">${F(t)}<small>°C</small></div><div class="sb">Sensación ${F(sens)} °C · Punto de rocío ${F(m.dewpt)} °C</div></div><div class="st"><i class="dot" style="background:${col}"></i>Ahora · ${(o.obsTimeLocal||'').slice(11,16)}${edad==null?'':' · hace '+edad+' min'}</div></div><div class="lg">`+
+    $('#ahora').innerHTML=`<div class="lh"><div><div class="bt">${F(t)}<small>°C</small></div><div class="sb" id="ext">${extTxt()}</div><div class="sb">Sensación ${F(sens)} °C · Punto de rocío ${F(m.dewpt)} °C</div></div><div class="st"><i class="dot" style="background:${col}"></i>Ahora · ${(o.obsTimeLocal||'').slice(11,16)}${edad==null?'':' · hace '+edad+' min'}</div></div><div class="lg">`+
      gauge(o.humidity,0,100,'%','Humedad','h','var(--acc)')+
      gauge(m.pressure,980,1040,'hPa','Presión','p','var(--cold)')+
      compass(o.winddir,m.windSpeed,m.windGust)+
-     gauge(m.precipTotal,0,50,'mm','Lluvia hoy','r','var(--rain)',1,F(m.precipRate,' mm/h')+(ALL.length?'<br>Mes: '+F(lluviaMes(m.precipTotal),' mm'):''))+
+     gauge(m.precipTotal,0,50,'mm','Lluvia hoy','r','var(--rain)',1,F(m.precipRate,' mm/h')+(ALL.length?'<br>Mes: '+F(lluviaDesde(m.precipTotal,7),' mm')+'<br>Año: '+F(lluviaDesde(m.precipTotal,4),' mm'):''))+
      gauge(o.solarRadiation,0,1200,'W/m²','Radiación','s','var(--sun)')+
      gauge(o.uv,0,12,'','UV','u',uvCol(o.uv),0,uvTxt(o.uv))+'</div>'+
      (()=>{const la=o.lat??42.04,lo=o.lon??-0.58;return `<div class="sol"><span>${ico('sr')}Amanecer hoy <b>${hm(sol(dia(),la,lo).sale)}</b></span><span>${ico('ss')}Puesta de sol ayer <b>${hm(sol(dia(-1),la,lo).pone)}</b></span></div>`})();
@@ -180,6 +188,9 @@ async function hoy(){
     const j=await (await fetch(LIVE_URL+'/hoy',{cache:'no-store'})).json(),obs=(j.observations||[]).filter(o=>o.metric&&'tempAvg' in o.metric);
     if(!obs.length){if(!sec.dataset.ok){sec.hidden=false;$('#hoyc').innerHTML='<div class="sb">Gráficas de hoy no disponibles: el Worker todavía no tiene la ruta /hoy (ver worker/worker.js).</div>'}return}
     if(!sec.dataset.ok){$('#hoyc').innerHTML='';sec.dataset.ok=1}
+    EXT=null;obs.forEach(o=>{const a=o.metric.tempHigh??o.metric.tempAvg,b=o.metric.tempLow??o.metric.tempAvg,h=(o.obsTimeLocal||'').slice(11,16);
+      if(a==null||b==null)return;if(!EXT)EXT={mx:a,ha:h,mn:b,hb:h};if(a>EXT.mx){EXT.mx=a;EXT.ha=h}if(b<EXT.mn){EXT.mn=b;EXT.hb=h}});
+    if($('#ext'))$('#ext').innerHTML=extTxt();
     sec.hidden=false;
     const L=obs.map(o=>(o.obsTimeLocal||'').slice(11,16)),m=f=>obs.map(o=>o.metric[f]),t=f=>obs.map(o=>o[f]),O={into:'#hoyc',store:hcharts};
     mk('ht','Temperatura','line',L,[line('Temperatura',m('tempAvg'),'--hot'),line('Punto de rocío',m('dewptAvg'),'--cold')],{...O,u:'°C'});
