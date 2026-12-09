@@ -1,5 +1,7 @@
 # Estación meteorológica IALMUDVA4
 
+**📱 [Descargar la app Android (estacion.apk)](https://github.com/cocute/Estacion-Almudevar/releases/latest/download/estacion.apk)** · 🌐 [Ver la web](https://cocute.github.io/Estacion-Almudevar/)
+
 Cada día un script (GitHub Actions) descarga los datos de ayer de Weather Underground, los añade a `datos.json` y publica la página `index.html` en GitHub Pages.
 
 ## Puesta en marcha
