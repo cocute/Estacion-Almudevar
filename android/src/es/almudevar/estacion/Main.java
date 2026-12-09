@@ -17,8 +17,11 @@ import android.widget.FrameLayout;
 public class Main extends Activity {
   static final String URL = "https://cocute.github.io/Estacion-Almudevar/";
   static final String ERR = "<html><body style=\"font-family:sans-serif;text-align:center;padding-top:40vh;background:#e8edf0;color:#13232c\">"
-      + "<p>Sin conexión con la estación.</p><button style=\"font-size:16px;padding:8px 16px\" onclick=\"location.href='" + URL + "'\">Reintentar</button></body></html>";
+      + "<p>Sin conexión con la estación.</p><button style=\"font-size:16px;padding:8px 16px\" onclick=\"location.href='" + URL + "?r='+Date.now()\">Reintentar</button></body></html>";
   WebView w;
+
+  /** La web con un parámetro distinto cada vez, para saltarse la caché y ver siempre la última versión. */
+  static String url() { return URL + "?t=" + System.currentTimeMillis(); }
   long pausa;
 
   @Override protected void onCreate(Bundle b) {
@@ -47,20 +50,18 @@ public class Main extends Activity {
     });
     f.addView(w);
     setContentView(f);
-    if (b == null || w.restoreState(b) == null) w.loadUrl(URL);
+    if (b == null || w.restoreState(b) == null) w.loadUrl(url());
   }
 
   @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); w.saveState(b); }
-
-  @Override public void onBackPressed() { if (w.canGoBack()) w.goBack(); else super.onBackPressed(); }
 
   @Override protected void onPause() { super.onPause(); w.onPause(); pausa = SystemClock.elapsedRealtime(); }
 
   @Override protected void onResume() {
     super.onResume();
     w.onResume();
-    // Si la app estuvo más de 10 minutos en segundo plano, recarga los datos
-    if (pausa > 0 && SystemClock.elapsedRealtime() - pausa > 600000) w.reload();
+    // Si la app estuvo más de 5 minutos en segundo plano, vuelve a cargar la web (última versión)
+    if (pausa > 0 && SystemClock.elapsedRealtime() - pausa > 300000) w.loadUrl(url());
   }
 
   @Override protected void onDestroy() { w.destroy(); super.onDestroy(); }
