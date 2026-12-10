@@ -1,7 +1,7 @@
 {
   "interactionModel": {
     "languageModel": {
-      "invocationName": "estación de almudévar",
+      "invocationName": "meteo almudévar",
       "intents": [
         { "name": "EstadoIntent", "slots": [], "samples": [
           "qué tiempo hace", "cómo está el tiempo", "qué tiempo tenemos", "dame el parte", "dime los datos", "cómo está la estación", "el tiempo" ] },
