@@ -1,0 +1,23 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "estación de almudévar",
+      "intents": [
+        { "name": "EstadoIntent", "slots": [], "samples": [
+          "qué tiempo hace", "cómo está el tiempo", "qué tiempo tenemos", "dame el parte", "dime los datos", "cómo está la estación", "el tiempo" ] },
+        { "name": "TemperaturaIntent", "slots": [], "samples": [
+          "la temperatura", "qué temperatura hace", "qué temperatura tenemos", "cuántos grados hace", "cuántos grados hay", "si hace frío", "si hace calor", "la humedad" ] },
+        { "name": "VientoIntent", "slots": [], "samples": [
+          "el viento", "qué viento hace", "cuánto viento hace", "si hace aire", "si sopla cierzo", "si hay cierzo", "de dónde viene el viento", "las rachas" ] },
+        { "name": "LluviaIntent", "slots": [], "samples": [
+          "la lluvia", "si llueve", "si está lloviendo", "cuánto ha llovido", "cuánto ha llovido hoy", "cuánto llueve", "cuántos litros han caído", "cuánta agua ha caído" ] },
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] }
+      ],
+      "types": []
+    }
+  }
+}
