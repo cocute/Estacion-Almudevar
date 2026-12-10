@@ -64,12 +64,22 @@ async function lluviaMes() {
   } catch (e) { return null; }
 }
 
-const decir = (texto, seguir) => Response.json({
+// Respuesta JSON (sin Response.json, que no existe en Workers con fecha de compatibilidad antigua)
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json;charset=UTF-8" } });
+const decir = (texto, seguir) => json({
   version: "1.0",
   response: { outputSpeech: { type: "PlainText", text: texto }, ...(seguir ? { reprompt: { outputSpeech: { type: "PlainText", text: "¿Temperatura, viento o lluvia?" } } } : {}), shouldEndSession: !seguir },
 });
 
 async function alexa(req, env) {
+  // Prueba desde el navegador: /alexa?prueba muestra lo que diría Alexa (o el error)
+  if (req.method === "GET" && new URL(req.url).searchParams.has("prueba")) {
+    try {
+      const j = await (await fetch(wu(env, "observations/current"))).json();
+      const o = j.observations[0];
+      return new Response(textoTemperatura(o) + textoViento(o) + textoLluvia(o, await lluviaMes()), { headers: { "Content-Type": "text/plain;charset=UTF-8" } });
+    } catch (e) { return new Response("ERROR: " + (e && e.stack || e), { status: 500, headers: { "Content-Type": "text/plain;charset=UTF-8" } }); }
+  }
   if (req.method !== "POST") return new Response("Solo para Alexa", { status: 405 });
   let b;
   try { b = await req.json(); } catch (e) { return new Response("JSON no válido", { status: 400 }); }
@@ -79,7 +89,7 @@ async function alexa(req, env) {
   const app = b.session?.application?.applicationId || b.context?.System?.application?.applicationId;
   if (env.ALEXA_SKILL_ID && app !== env.ALEXA_SKILL_ID) return new Response("Skill no autorizada", { status: 403 });
 
-  if (r.type === "SessionEndedRequest") return Response.json({ version: "1.0", response: {} });
+  if (r.type === "SessionEndedRequest") return json({ version: "1.0", response: {} });
   const intent = r.type === "LaunchRequest" ? "EstadoIntent" : r.intent?.name;
   if (intent === "AMAZON.HelpIntent") return decir("Puedes preguntarme por la temperatura, el viento o la lluvia de la estación. ¿Qué quieres saber?", true);
   if (["AMAZON.StopIntent", "AMAZON.CancelIntent", "AMAZON.NavigateHomeIntent"].includes(intent)) return decir("Hasta luego.");
