@@ -20,3 +20,9 @@ Los gauges y las gráficas de hoy usan el Worker `estacion.cocute.workers.dev`. 
 - `/alexa` responde a la skill de Alexa (modelo de voz en `alexa/modelo-es-ES.json`).
 
 Para actualizarlo: en Cloudflare abre el Worker, pulsa **Edit code**, pega el contenido de `worker/worker.js` y pulsa **Deploy**. Necesita el secreto `WU_API_KEY` y, si quieres, las variables `STATION_ID` y `ALEXA_SKILL_ID` (el ID de tu skill, para que solo ella pueda usar `/alexa`).
+
+## Alexa
+Skill propia en modo desarrollo (consola de Alexa Skills Kit, Spanish ES), nombre de invocación **meteo javier**, endpoint HTTPS `https://estacion.cocute.workers.dev/alexa`.
+- Con **Alexa+** hay que nombrar la skill: «Alexa, abre la skill meteo javier» o «Alexa, usa la skill meteo javier».
+- Con la Alexa clásica basta «Alexa, abre meteo javier» o «Alexa, pregunta a meteo javier si hay cierzo».
+- Prueba del Worker sin Alexa: abrir `https://estacion.cocute.workers.dev/alexa?prueba` en el navegador.
