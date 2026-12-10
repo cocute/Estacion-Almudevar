@@ -17,5 +17,6 @@ Después se actualiza sola cada día. Si cambias de estación, crea la variable 
 Los gauges y las gráficas de hoy usan el Worker `estacion.cocute.workers.dev`. Su código está en `worker/worker.js`:
 - `/` devuelve la lectura actual (gauges).
 - `/hoy` devuelve las lecturas de hoy cada 5 minutos (gráficas del día).
+- `/alexa` responde a la skill de Alexa (modelo de voz en `alexa/modelo-es-ES.json`).
 
-Para actualizarlo: en Cloudflare abre el Worker, pulsa **Edit code**, pega el contenido de `worker/worker.js` y pulsa **Deploy**. Necesita el secreto `WU_API_KEY` y, si quieres, la variable `STATION_ID`.
+Para actualizarlo: en Cloudflare abre el Worker, pulsa **Edit code**, pega el contenido de `worker/worker.js` y pulsa **Deploy**. Necesita el secreto `WU_API_KEY` y, si quieres, las variables `STATION_ID` y `ALEXA_SKILL_ID` (el ID de tu skill, para que solo ella pueda usar `/alexa`).
