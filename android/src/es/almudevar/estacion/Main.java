@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -48,6 +49,12 @@ public class Main extends Activity {
         if (r.isForMainFrame()) v.loadDataWithBaseURL(null, ERR, "text/html", "utf-8", null);
       }
     });
+    // La web llama a App.cerrar() desde su botón ✕ para cerrar la app del todo
+    w.addJavascriptInterface(new Object() {
+      @JavascriptInterface public void cerrar() {
+        runOnUiThread(new Runnable() { @Override public void run() { finishAndRemoveTask(); } });
+      }
+    }, "App");
     f.addView(w);
     setContentView(f);
     if (b == null || w.restoreState(b) == null) w.loadUrl(url());
@@ -55,10 +62,11 @@ public class Main extends Activity {
 
   @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); w.saveState(b); }
 
-  @Override protected void onPause() { super.onPause(); w.onPause(); pausa = SystemClock.elapsedRealtime(); }
+  @Override protected void onPause() { super.onPause(); w.onPause(); w.pauseTimers(); pausa = SystemClock.elapsedRealtime(); }
 
   @Override protected void onResume() {
     super.onResume();
+    w.resumeTimers();
     w.onResume();
     // Si la app estuvo más de 5 minutos en segundo plano, vuelve a cargar la web (última versión)
     if (pausa > 0 && SystemClock.elapsedRealtime() - pausa > 300000) w.loadUrl(url());

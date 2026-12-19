@@ -25,7 +25,7 @@ header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .id{display:inline-block;font-size:12px;font-weight:600;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);padding:1px 8px;border-radius:20px;letter-spacing:.5px;margin-top:3px}
 .sub{color:var(--mut);font-size:12px;margin-top:3px}
 .app{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:13px;font-weight:600;padding:7px 12px;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);white-space:nowrap}
-.app .ic{width:16px;height:16px}
+.app .ic{width:16px;height:16px}.app[role=button]{cursor:pointer;color:var(--hot)}
 button{font:inherit;font-size:14px;padding:6px 14px;border:0;background:transparent;color:var(--mut);border-radius:20px;cursor:pointer}
 button:hover{color:var(--ink)}button.on{background:var(--acc);color:#fff}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
@@ -127,6 +127,7 @@ const IC={
  tb:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
  ph:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
  dl:'<path d="M5 22h14M5 2h14M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/>',
+ x:'<path d="M18 6L6 18M6 6l12 12"/>',
  db:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>'
 };
 const bi=(k,c)=>`<i class="bi" style="--c:${c}">${ico(k)}</i>`;
@@ -204,7 +205,8 @@ async function live(){
        return `<div class="sol"><span class="chip">${bi('sr','var(--sun)')}Amanecer ${am[1]} <b>${hm(am[0])}</b></span><span class="chip">${bi('ss','#e8761a')}Atardecer ${at[1]} <b>${hm(at[0])}</b></span>`})()+`<span class="chip">${bi('dl','var(--acc)')}Horas de sol hoy <b>${durDia(S0.sale,S0.pone)}</b></span></div>`;
   }catch(e){liveErr('no se pudo conectar con el Worker ('+(e&&e.message||e)+'). Si usas un bloqueador de anuncios, desactívalo para esta web.')}
 }
-live();setInterval(live,60000);
+// Solo se piden datos con la página visible (pestaña oculta o app en segundo plano: nada)
+live();setInterval(()=>{if(!document.hidden)live()},60000);
 function group(arr,len){
   const g={};arr.forEach(x=>(g[x.d.slice(0,len)]??=[]).push(x));
   return Object.keys(g).sort().map(k=>{const a=g[k],c=f=>a.map(x=>x[f]);
@@ -264,7 +266,9 @@ async function hoy(){
     mk('hs','Radiación solar','line',L,[{...line('W/m²',t('solarRadiationHigh'),'--sun'),fill:true,backgroundColor:css('--sun')+'40'}],{...O,u:'W/m²',zero:true,ic:'s',c:'--sun'});
   }catch(e){if(!sec.dataset.ok){sec.hidden=false;$('#hoyc').innerHTML='<div class="sb">Gráficas de hoy no disponibles ('+(e&&e.message||e)+').</div>'}}
 }
-if(LIVE_URL){hoy();setInterval(hoy,300000)}
+if(LIVE_URL){hoy();setInterval(()=>{if(!document.hidden)hoy()},300000)}
+// Al volver a la página, ponerse al día enseguida
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){live();if(LIVE_URL)hoy()}});
 function msg(t,e){const m=$('#msg');m.textContent=t;m.className=e?'err':''}
 function render(){
   const n={semana:7,mes:30,anio:365}[TAB];
@@ -277,7 +281,9 @@ $('#hoyt').insertAdjacentHTML('afterbegin',bi('ck','var(--acc)'));
 $('#hist').insertAdjacentHTML('afterbegin',bi('ca','var(--acc)'));
 $('#tabt').insertAdjacentHTML('afterbegin',bi('tb','var(--acc)'));
 // En la app Android (WebView) no hace falta el botón de descarga
-if(/; wv\)/.test(navigator.userAgent))$('#app').remove();else $('#app').innerHTML=ico('ph')+'<span>App Android</span>';
+// Dentro de la app Android: botón para cerrarla del todo (si la app es antigua y no lo admite, se quita el botón)
+if(window.App&&App.cerrar){const b=$('#app');b.removeAttribute('href');b.setAttribute('role','button');b.setAttribute('aria-label','Cerrar la app');b.innerHTML=ico('x')+'<span>Cerrar</span>';b.onclick=e=>{e.preventDefault();App.cerrar()}}
+else if(/; wv\)/.test(navigator.userAgent))$('#app').remove();else $('#app').innerHTML=ico('ph')+'<span>App Android</span>';
 $('#pie').innerHTML=`${ico('db')} Datos de Weather Underground · estación IALMUDVA4 · Almudévar (Huesca)`;
 fetch('datos.json?'+Date.now()).then(r=>{if(!r.ok)throw new Error('No se encuentra datos.json');return r.json()}).then(j=>{
   ALL=Object.keys(j.dias||{}).sort().map(k=>j.dias[k]);
