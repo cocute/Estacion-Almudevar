@@ -2,7 +2,9 @@ name: Actualizar datos y publicar
 
 on:
   schedule:
-    - cron: "30 5 * * *"   # cada día sobre las 6:30-7:30 hora de España
+    # 4 veces al día: GitHub retrasa a menudo las tareas programadas varias horas,
+    # así el día anterior queda guardado pronto aunque alguna ejecución se retrase.
+    - cron: "17 1,7,13,19 * * *"
   workflow_dispatch:
     inputs:
       dias:
