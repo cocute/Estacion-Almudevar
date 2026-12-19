@@ -65,6 +65,7 @@ j = api("observations/current")
 o = ((j or {}).get("observations") or [None])[0]
 if o:
     m = o.get("metric") or {}
+    datos["obs"] = o   # lectura completa, para mostrarla en la web si el directo está bloqueado
     datos["ultima"] = {"hora": o.get("obsTimeLocal"), "temp": m.get("temp"), "hum": o.get("humidity"),
                        "viento": m.get("windSpeed"), "pres": m.get("pressure"), "lluvia": m.get("precipTotal")}
 datos["actualizado"] = datetime.now(ZoneInfo("Europe/Madrid")).isoformat(timespec="minutes")

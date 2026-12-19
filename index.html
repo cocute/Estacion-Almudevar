@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Estación meteorológica en Almudévar · IALMUDVA4</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="chart.umd.min.js"></script>
 <style>
 :root{--bg:#e9eff3;--card:#fbfcfd;--ink:#13232c;--mut:#5b6b74;--line:#d5dee3;--acc:#1f6fa8;--hot:#d1442e;--cold:#2b7bd1;--rain:#16899a;--sun:#d99a00;--uv:#8a4fc9;--night:#5b6fc2;--sh:0 1px 2px rgba(16,40,60,.05),0 6px 18px rgba(16,40,60,.07)}
 @media(prefers-color-scheme:dark){:root{--bg:#0d171d;--card:#15232b;--ink:#e6eef1;--mut:#92a5ae;--line:#263943;--acc:#5fb0e8;--hot:#ef7b66;--cold:#6fa8ee;--rain:#45c0d2;--sun:#f0bb30;--uv:#b388ee;--night:#9aa8f0;--sh:0 1px 2px rgba(0,0,0,.3)}}
@@ -67,6 +67,7 @@ tbody tr:nth-child(even){background:color-mix(in srgb,var(--acc) 4%,transparent)
 .gl{display:flex;justify-content:center;align-items:center;gap:6px;color:var(--mut);font-size:13px;margin-top:6px}
 .gl .bi{width:24px;height:24px}.gl .bi .ic{width:14px;height:14px}
 .s2{font-size:11px;color:var(--mut);min-height:14px;margin-top:2px}
+.aviso{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--hot) 10%,var(--card));border:1px solid color-mix(in srgb,var(--hot) 30%,var(--line));border-radius:12px;padding:8px 12px;margin:-4px 0 12px}.aviso .ic{width:16px;height:16px;color:var(--hot);flex:none;margin-top:2px}
 .sol{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);padding:4px 12px 4px 4px;border:1px solid var(--line);border-radius:20px;background:var(--card)}
 .chip b{color:var(--ink);font-weight:600}.chip .bi{width:26px;height:26px}.chip .bi .ic{width:15px;height:15px}
@@ -192,28 +193,45 @@ async function pedir(url){
   return r.json();
 }
 function liveErr(t){const a=$('#ahora');if(a.dataset.ok)return;a.hidden=false;a.innerHTML='<div class="sb">Modo directo no disponible: '+t+'</div>'}
+// Última lectura completa guardada por GitHub en datos.json (para cuando el directo no llega)
+let OBS_GUARDADA=null;
+// Si el directo falla: muestra la lectura guardada (si la hay) con un aviso; si no, solo el aviso
+function sinDirecto(motivo){
+  const a=$('#ahora');if(a.dataset.ok)return;
+  if(!OBS_GUARDADA)return liveErr(motivo);
+  pintar(OBS_GUARDADA,motivo);
+}
 async function live(){
   if(!LIVE_URL)return liveErr('falta la dirección del Worker en LIVE_URL.');
   try{
     const j=await pedir(LIVE_URL),o=j.observations&&j.observations[0];
-    if(!o)return liveErr('el Worker no devolvió datos (revisa WU_API_KEY y STATION_ID en Cloudflare).');const m=o.metric||{},t=m.temp;
+    if(!o)return sinDirecto('el Worker no devolvió datos (revisa WU_API_KEY y STATION_ID en Cloudflare).');
+    $('#ahora').dataset.ok=1;pintar(o);
+  }catch(e){sinDirecto((e&&e.message||e)+'.')}
+}
+// Pinta el bloque "Ahora" con una observación. Si viene 'guardada' (texto del motivo), avisa de que no es en directo.
+function pintar(o,guardada){
+  {const m=o.metric||{},t=m.temp;
     TACT=t;const sens=t==null?null:t>=27?(m.heatIndex??t):t<=10?(m.windChill??t):t;
     const edad=o.epoch?Math.max(0,Math.round((Date.now()/1000-o.epoch)/60)):null;
     const col=edad==null||edad<=15?'#3aa655':edad<=60?'#e0b400':'#d1442e';
     const la=o.lat??42.04,lo=o.lon??-0.58,cs=cielo(o,m,la,lo),S0=sol(dia(),la,lo);
-    $('#ahora').hidden=false;$('#ahora').dataset.ok=1;$('#ahora').style.setProperty('--c',cs[2]);
-    $('#ahora').innerHTML=`<div class="lh"><div class="now"><div class="wx">${ico(cs[0])}${cs[1]}</div><div><div class="bt">${F(t)}<small>°C</small></div><div class="ext" id="ext">${extTxt()}</div><div class="sb">Sensación ${F(sens)} °C · Punto de rocío ${F(m.dewpt)} °C</div></div></div><div class="st"><i class="dot" style="background:${col};color:${col}"></i>Ahora · ${(o.obsTimeLocal||'').slice(11,16)}${edad==null?'':' · hace '+edad+' min'}</div></div><div class="lg">`+
+    const hace=edad==null?'':edad<90?' · hace '+edad+' min':' · hace '+Math.round(edad/60)+' h';
+    $('#ahora').hidden=false;$('#ahora').style.setProperty('--c',cs[2]);
+    $('#ahora').innerHTML=`<div class="lh"><div class="now"><div class="wx">${ico(cs[0])}${cs[1]}</div><div><div class="bt">${F(t)}<small>°C</small></div><div class="ext" id="ext">${extTxt()}</div><div class="sb">Sensación ${F(sens)} °C · Punto de rocío ${F(m.dewpt)} °C</div></div></div><div class="st"><i class="dot" style="background:${col};color:${col}"></i>${guardada?'Guardado':'Ahora'} · ${(o.obsTimeLocal||'').slice(11,16)}${hace}</div></div>`+
+     (guardada?`<div class="aviso">${ico('x')}<span><b>Sin directo:</b> ${guardada} Muestro la última lectura guardada. Si es por el bloqueo de Cloudflare durante el fútbol, con una VPN vuelve el directo.</span></div>`:'')+`<div class="lg">`+
      gauge(o.humidity,0,100,'%','Humedad','h','var(--acc)')+
      gauge(m.pressure,980,1040,'hPa','Presión','p','var(--cold)')+
      compass(o.winddir,m.windSpeed,m.windGust)+
-     gauge(m.precipTotal,0,50,'mm','Lluvia hoy','r','var(--rain)',1,F(m.precipRate,' mm/h')+(ALL.length?'<br>Mes: '+F(lluviaDesde(m.precipTotal,7),' mm')+'<br>Año: '+F(lluviaDesde(m.precipTotal,4),' mm'):''))+
+     (()=>{const hoyEs=(o.obsTimeLocal||dia()).slice(0,10)===dia(),mmHoy=hoyEs?m.precipTotal:0;
+      return gauge(m.precipTotal,0,50,'mm',hoyEs?'Lluvia hoy':'Lluvia ese día','r','var(--rain)',1,F(m.precipRate,' mm/h')+(ALL.length?'<br>Mes: '+F(lluviaDesde(mmHoy,7),' mm')+'<br>Año: '+F(lluviaDesde(mmHoy,4),' mm'):''))})()+
      gauge(o.solarRadiation,0,1200,'W/m²','Radiación','s','var(--sun)')+
      gauge(o.uv,0,12,'','UV','u',uvCol(o.uv),0,uvTxt(o.uv))+'</div>'+
      (()=>{
        // Último amanecer y última puesta de sol que ya han ocurrido (de hoy si ya pasaron, si no de ayer)
        const ahora=Date.now(),S1=sol(dia(-1),la,lo),am=ahora>=S0.sale?[S0.sale,'hoy']:[S1.sale,'ayer'],at=ahora>=S0.pone?[S0.pone,'hoy']:[S1.pone,'ayer'];
        return `<div class="sol"><span class="chip">${bi('sr','var(--sun)')}Amanecer ${am[1]} <b>${hm(am[0])}</b></span><span class="chip">${bi('ss','#e8761a')}Atardecer ${at[1]} <b>${hm(at[0])}</b></span>`})()+`<span class="chip">${bi('dl','var(--acc)')}Horas de sol hoy <b>${durDia(S0.sale,S0.pone)}</b></span></div>`;
-  }catch(e){liveErr((e&&e.message||e)+'.')}
+  }
 }
 // Solo se piden datos con la página visible (pestaña oculta o app en segundo plano: nada)
 live();setInterval(()=>{if(!document.hidden)live()},60000);
@@ -296,7 +314,7 @@ if(window.App&&App.cerrar){const b=$('#app');b.removeAttribute('href');b.setAttr
 else if(/; wv\)/.test(navigator.userAgent))$('#app').remove();else $('#app').innerHTML=ico('ph')+'<span>App Android</span>';
 $('#pie').innerHTML=`${ico('db')} Datos de Weather Underground · estación IALMUDVA4 · Almudévar (Huesca)`;
 fetch('datos.json?'+Date.now()).then(r=>{if(!r.ok)throw new Error('No se encuentra datos.json');return r.json()}).then(j=>{
-  ALL=Object.keys(j.dias||{}).sort().map(k=>j.dias[k]);
+  ALL=Object.keys(j.dias||{}).sort().map(k=>j.dias[k]);OBS_GUARDADA=j.obs||null;
   render();live();
 }).catch(e=>msg(e.message+'. Abre la página desde GitHub Pages, no como archivo local.',true));
 </script>
