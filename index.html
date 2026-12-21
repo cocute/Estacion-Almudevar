@@ -270,8 +270,8 @@ function show(days,len){
   mk('w','Viento','line',L,[line('Media',c('wavg'),'--acc'),line('Racha máx.',c('gust'),'--hot')],{u:'km/h',zero:true,ic:'w',c:'--acc'});
   mk('p','Presión','line',L,[line('Máx.',c('pmax'),'--hot'),line('Mín.',c('pmin'),'--cold')],{u:'hPa',ic:'p',c:'--cold'});
   mk('s','Radiación solar máxima','bar',L,[{label:'W/m²',data:c('sol'),backgroundColor:css('--sun')}],{u:'W/m²',zero:true,ic:'s',c:'--sun'});
-  $('#table').innerHTML='<table><thead><tr>'+[len===7?'Mes':'Fecha','Máx °C','Mín °C','Media °C','Lluvia mm','Viento km/h','Racha km/h','Hum. %','Presión hPa','UV'].map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+
-   a.slice().reverse().map(x=>[x.d,F(x.tmax),F(x.tmin),F(x.tavg),F(x.rain),F(x.wavg),F(x.gust),F(x.havg,'',0),F(x.pmax,'',0),F(x.uv,'',0)]).map(r=>'<tr>'+r.map(v=>`<td>${v}</td>`).join('')+'</tr>').join('')+'</tbody></table>';
+  $('#table').innerHTML='<table><thead><tr>'+[len===7?'Mes':'Fecha','Máx °C','Mín °C','Lluvia mm','Viento km/h','Racha km/h','Hum. %','Presión hPa','UV'].map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+
+   a.slice().reverse().map(x=>[x.d,F(x.tmax),F(x.tmin),F(x.rain),F(x.wavg),F(x.gust),F(x.havg,'',0),F(x.pmax,'',0),F(x.uv,'',0)]).map(r=>'<tr>'+r.map(v=>`<td>${v}</td>`).join('')+'</tr>').join('')+'</tbody></table>';
   msg(`${days.length} días de datos (${days[0].d} a ${days[days.length-1].d})`);
 }
 const hcharts={};
